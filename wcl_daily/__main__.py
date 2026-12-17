@@ -5,7 +5,7 @@ import sys
 import time
 from pathlib import Path
 
-from wcl_daily import history, store
+from wcl_daily import history, site, store
 from wcl_daily.api import Client
 from wcl_daily.snapshot import run_snapshot
 
@@ -39,7 +39,14 @@ def main(argv=None):
     hist.add_argument("--zone", type=int, default=53)
     hist.add_argument("--date", type=datetime.date.fromisoformat, default=yesterday)
     hist.add_argument("--out", default=str(ROOT / "history"))
+    web = sub.add_parser("site", help="build the static site from history/")
+    web.add_argument("--history", default=str(ROOT / "history"))
+    web.add_argument("--out", default=str(ROOT / "site"))
     args = p.parse_args(argv)
+
+    if args.cmd == "site":
+        site.build(args.history, args.out)
+        return 0
 
     Path(args.db).parent.mkdir(parents=True, exist_ok=True)
     conn = store.connect(args.db)

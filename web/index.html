@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WCL daily spec stats</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js" defer></script>
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Daily spec stats <span id="zone-name"></span></h1>
+  <nav aria-label="View">
+    <button type="button" data-view="ranking">Ranking</button>
+    <button type="button" data-view="trend">p75 trend</button>
+    <button type="button" data-view="popularity">Popularity</button>
+  </nav>
+</header>
+<main>
+  <form id="controls">
+    <label id="zone-field">Zone <select name="zone"></select></label>
+    <label>Difficulty
+      <select name="difficulty">
+        <option value="5">Mythic</option>
+        <option value="4">Heroic</option>
+        <option value="3">Normal</option>
+      </select>
+    </label>
+    <label>Boss <select name="encounter"></select></label>
+    <label>Metric
+      <select name="metric">
+        <option value="dps">DPS</option>
+        <option value="hps">HPS</option>
+      </select>
+    </label>
+    <label id="date-field">Day (UTC) <select name="date"></select></label>
+  </form>
+  <h2 id="title"></h2>
+  <p id="status" role="status"></p>
+  <div id="chart-wrap"><canvas id="chart" aria-label="Chart"></canvas></div>
+  <table id="ranking">
+    <thead><tr><th>#</th><th>Spec</th><th>p75</th><th class="num">Parses</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p id="truncated-note" hidden><span class="cap">cap</span> The API stops at 20 pages, so a marked row covers only the top 2000 parses and its p75 reads high.</p>
+</main>
+<footer>
+  Data from the Warcraft Logs API. Percentiles are computed here from the ranked parses in each UTC day,
+  so they will not match warcraftlogs.com exactly.
+</footer>
+</body>
+</html>
