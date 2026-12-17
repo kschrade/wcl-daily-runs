@@ -39,5 +39,17 @@ class SpecDailyTest(unittest.TestCase):
                     self.assertAlmostEqual(g, w)
 
 
+class SaveParsesTest(unittest.TestCase):
+    def test_resaving_is_idempotent(self):
+        named = ranking("a", 10, 1)
+        anonymous = {"name": "Anonymous", "amount": 5, "report": {"code": "a:x", "fightID": 2}, "server": None}
+        for label, r in [("named", named), ("anonymous, no server", anonymous)]:
+            with self.subTest(label):
+                conn = store.connect(":memory:")
+                for _ in range(2):
+                    store.save_parses(conn, "2024-01-01", 53, 5, 1, "dps", "Mage", "Frost", [r], False)
+                self.assertEqual(conn.execute("SELECT COUNT(*) FROM parses").fetchone()[0], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

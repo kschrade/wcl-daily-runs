@@ -8,7 +8,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS parses (
     snapshot_date TEXT NOT NULL, zone_id INTEGER NOT NULL, difficulty INTEGER NOT NULL,
     encounter_id INTEGER NOT NULL, metric TEXT NOT NULL, class TEXT NOT NULL, spec TEXT NOT NULL,
-    name TEXT NOT NULL, server TEXT, region TEXT, amount REAL NOT NULL, duration INTEGER,
+    name TEXT NOT NULL, server TEXT NOT NULL, region TEXT NOT NULL, amount REAL NOT NULL, duration INTEGER,
     start_time INTEGER, report_code TEXT NOT NULL, fight_id INTEGER NOT NULL, bracket_data REAL,
     UNIQUE (zone_id, difficulty, encounter_id, metric, report_code, fight_id, name, server)
 );
@@ -47,9 +47,10 @@ def save_encounters(conn, zone_id, encounters):
 
 
 def save_parses(conn, snapshot_date, zone_id, difficulty, encounter_id, metric, class_slug, spec_slug, rankings, truncated):
+    # Anonymous rankings have no server; NULL would never collide in the UNIQUE key, so reruns would duplicate them.
     rows = [
         (snapshot_date, zone_id, difficulty, encounter_id, metric, class_slug, spec_slug,
-         r["name"], (r.get("server") or {}).get("name"), (r.get("server") or {}).get("region"),
+         r["name"], (r.get("server") or {}).get("name") or "", (r.get("server") or {}).get("region") or "",
          r["amount"], r.get("duration"), r.get("startTime"),
          r["report"]["code"], r["report"]["fightID"], r.get("bracketData"))
         for r in rankings
