@@ -25,6 +25,8 @@ python3 -m wcl_daily run --difficulty 3          # Normal only
 python3 -m wcl_daily run --date 2026-12-01       # backfill a specific UTC day
 python3 -m wcl_daily run --encounter 3470 3445   # limit to some encounter ids
 python3 -m wcl_daily export --zone 53 > out.csv  # spec_daily as CSV
+python3 -m wcl_daily history --date 2026-12-01  # write history/zone-53/2026-12-01.json
+python3 -m wcl_daily site                        # build site/ from history/
 python3 -m unittest                              # tests
 ```
 
@@ -40,6 +42,29 @@ Reruns are safe. Raw rows are deduplicated, and the summary for a day is rebuilt
 - `spec_daily`: per snapshot date, difficulty, encounter, metric and spec, the parse count, p50, p75, p95 and max. `encounter_id = 0` is the zone-wide row. `truncated = 1` means the API's 20-page cap cut the data off, so the numbers cover only the top 2000 parses.
 - `encounters`: encounter names for labeling graphs.
 - `truncations`: the fetches that hit the page cap. `spec_daily.truncated` is derived from it.
+- `zones`: zone names, for labeling the site.
+
+## History and the site
+
+`history/zone-<id>/<date>.json` holds one day of `spec_daily` with encounter names, amounts rounded to integers. It is committed and is the only thing that persists between scheduled runs, because each day's summary needs only that day's parses. Rerunning `history` for a day writes a byte-identical file.
+
+`site` reads nothing but `history/`. It copies `web/` (plain HTML, CSS and JS, with Chart.js from jsDelivr) and the day files into `site/`, and writes `data/index.json` plus `data/zone-<id>/trends.json`. To preview it:
+
+```
+python3 -m wcl_daily site && python3 -m http.server -d site 8000
+```
+
+The page has three views: a ranking of specs by p75 for one day, p75 by day, and parse counts by day. Each filters by difficulty, boss and metric, and the URL holds the current selection, so links can be shared.
+
+## Publishing with GitHub Actions
+
+`.github/workflows/daily.yml` runs at 06:00 UTC, or by hand with an optional date. It fetches yesterday (UTC), writes the history file, commits it to main if it changed, then builds the site and deploys it to GitHub Pages. One-time setup:
+
+1. Add the repository secrets `WARCRAFT_LOGS_CLIENT_ID` and `WARCRAFT_LOGS_CLIENT_SECRET` (Settings > Secrets and variables > Actions).
+2. Set Settings > Pages > Source to "GitHub Actions".
+3. On GitHub Free, Pages only works for public repositories. Private repositories need Pro, Team or Enterprise.
+
+To backfill a missed day, run the workflow by hand with that date.
 
 ## Changing the zone
 
@@ -49,7 +74,7 @@ Zone IDs change with each raid tier. Find the new one with:
 { worldData { expansions { zones { id name } } } }
 ```
 
-Then pass `--zone <id>` to both `run` and `export`. Encounters and specs are read from the API, so no other change is needed.
+Then pass `--zone <id>` to `run`, `export` and `history`, and change `ZONE` in `.github/workflows/daily.yml`. Older zones stay on the site, since it shows every zone in `history/`. Encounters and specs are read from the API, so no other change is needed.
 
 ## Running daily
 

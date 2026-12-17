@@ -1,0 +1,76 @@
+name: daily
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "UTC day to fetch (YYYY-MM-DD). Empty means yesterday."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
+env:
+  ZONE: "53"
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    # Rate-limit pacing can sleep up to an hour when the API budget runs out.
+    timeout-minutes: 300
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # Fixed once so run and history agree even if the job crosses midnight UTC.
+      - name: Pick the day
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+        run: echo "DAY=${INPUT_DATE:-$(date -u -d yesterday +%F)}" >> "$GITHUB_ENV"
+
+      - name: Fetch rankings
+        env:
+          WARCRAFT_LOGS_CLIENT_ID: ${{ secrets.WARCRAFT_LOGS_CLIENT_ID }}
+          WARCRAFT_LOGS_CLIENT_SECRET: ${{ secrets.WARCRAFT_LOGS_CLIENT_SECRET }}
+        run: python -m wcl_daily run --zone "$ZONE" --date "$DAY"
+
+      - name: Write history
+        run: python -m wcl_daily history --zone "$ZONE" --date "$DAY"
+
+      - name: Commit history
+        run: |
+          git add history/
+          if git diff --cached --quiet; then
+            echo "history unchanged"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "chore(history): zone $ZONE $DAY"
+          git pull --rebase origin main
+          git push origin HEAD:main
+
+      - name: Build site
+        run: python -m wcl_daily site --out site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/
+
+      - id: deploy
+        uses: actions/deploy-pages@v4
