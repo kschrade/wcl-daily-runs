@@ -23,8 +23,9 @@ def run_snapshot(client, conn, zone_id, difficulties, date, encounter_ids=None):
     """Returns the list of (difficulty, encounter, metric, class, spec) that hit the page cap."""
     from_ms, to_ms = day_window(date)
     snapshot_date = date.isoformat()
-    encounters = client.query("worldData { zone(id:%d) { name encounters { id name } } }" % zone_id)["worldData"]["zone"]["encounters"]
-    store.save_encounters(conn, zone_id, encounters)
+    zone = client.query("worldData { zone(id:%d) { name encounters { id name } } }" % zone_id)["worldData"]["zone"]
+    encounters = zone["encounters"]
+    store.save_zone(conn, zone_id, zone["name"], encounters)
     if encounter_ids:
         encounters = [e for e in encounters if e["id"] in encounter_ids]
     classes = client.query("gameData { classes { slug specs { slug } } }")["gameData"]["classes"]

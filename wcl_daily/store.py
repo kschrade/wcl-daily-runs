@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS spec_daily (
     parses INTEGER NOT NULL, p50 REAL, p75 REAL, p95 REAL, max_amount REAL, truncated INTEGER NOT NULL,
     PRIMARY KEY (snapshot_date, zone_id, difficulty, encounter_id, metric, class, spec)
 );
+CREATE TABLE IF NOT EXISTS zones (zone_id INTEGER PRIMARY KEY, name TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS encounters (
     zone_id INTEGER NOT NULL, encounter_id INTEGER NOT NULL, name TEXT NOT NULL,
     PRIMARY KEY (zone_id, encounter_id)
@@ -38,8 +39,9 @@ def connect(path):
     return conn
 
 
-def save_encounters(conn, zone_id, encounters):
+def save_zone(conn, zone_id, name, encounters):
     with conn:
+        conn.execute("INSERT OR REPLACE INTO zones VALUES (?, ?)", (zone_id, name))
         conn.executemany(
             "INSERT OR REPLACE INTO encounters VALUES (?, ?, ?)",
             [(zone_id, e["id"], e["name"]) for e in encounters],

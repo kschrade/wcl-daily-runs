@@ -35,9 +35,9 @@ class RunSnapshotTest(unittest.TestCase):
         counts = []
         for _ in range(2):
             run_snapshot(client, conn, 53, [5, 4], datetime.date(2024, 1, 1))
-            counts.append([conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("parses", "spec_daily", "encounters")])
+            counts.append([conn.execute(f"SELECT COUNT(*) FROM {t}").fetchone()[0] for t in ("parses", "spec_daily", "encounters", "zones")])
         # 2 difficulties x 2 encounters x (Havoc dps, Holy dps, Holy hps) x 6 rows; spec_daily adds a zone-wide row per job.
-        self.assertEqual(counts[0], [2 * 2 * 3 * 6, 2 * (2 + 1) * 3, 2])
+        self.assertEqual(counts[0], [2 * 2 * 3 * 6, 2 * (2 + 1) * 3, 2, 1])
         self.assertEqual(counts[0], counts[1])
 
 
