@@ -2,6 +2,8 @@
 
 A daily snapshot of Warcraft Logs character rankings for one raid zone, stored in SQLite so you can graph per-spec trends over time.
 
+Live site: https://kschrade.github.io/wcl-daily-runs/
+
 Each run fetches one UTC day (00:00 to 24:00) of rankings for every encounter in the zone, for Mythic (5), Heroic (4) and Normal (3). It queries every class and spec separately, because an unsplit query hits the API's 20-page cap within a day. DPS specs are ranked by `dps`. Healer specs are ranked by `hps` and by `dps`.
 
 It uses only the official v2 GraphQL API and the Python 3 standard library.
@@ -66,6 +68,19 @@ The page has three views: a ranking of specs by p75 for one day, p75 by day, and
 
 To backfill a missed day, run the workflow by hand with that date.
 
+To set the secrets from your local `.env`, load it in the same command. Each shell starts without it, and `gh secret set` happily stores an empty value, which then fails with `token request failed with HTTP 401`.
+
+```
+set -a; . ./.env; set +a; gh secret set WARCRAFT_LOGS_CLIENT_ID --body "$WARCRAFT_LOGS_CLIENT_ID" && gh secret set WARCRAFT_LOGS_CLIENT_SECRET --body "$WARCRAFT_LOGS_CLIENT_SECRET"
+```
+
+What to expect from a scheduled run (measured over 2026-12-17 to 2026-12-20):
+
+- GitHub delays scheduled workflows under load. The 06:00 UTC run has actually started between 11:30 and 12:30 UTC.
+- A full day takes about 2,300 API calls and 23 to 40 minutes. The free client's 3,600 points per hour runs out partway, so expect one pause of about 10 minutes while the budget resets.
+- Each day adds a history file of about 100 KB. The bot commits to main every day, so `git pull` before committing locally.
+- Logs for a day keep arriving after midnight UTC, so rerunning a day can raise its parse counts. The rerun replaces that day's file.
+
 ## Changing the zone
 
 Zone IDs change with each raid tier. Find the new one with:
@@ -76,9 +91,9 @@ Zone IDs change with each raid tier. Find the new one with:
 
 Then pass `--zone <id>` to `run`, `export` and `history`, and change `ZONE` in `.github/workflows/daily.yml`. Older zones stay on the site, since it shows every zone in `history/`. Encounters and specs are read from the API, so no other change is needed.
 
-## Running daily
+## Running daily without GitHub Actions
 
-cron (`crontab -e`), at 06:00 local time:
+The workflow above is the main schedule. To run the job on your own machine instead, use cron (`crontab -e`), at 06:00 local time:
 
 ```
 0 6 * * * cd /path/to/wcl-daily-runs && /usr/bin/python3 -m wcl_daily run >> data/run.log 2>&1
